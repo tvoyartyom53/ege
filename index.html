@@ -213,31 +213,11 @@ body.show-manual-bar #screen-task4-play .bottom-20 { bottom: 136px !important; }
   <div class="w-full max-w-md">
     <h1 class="text-2xl font-bold text-gray-800 mb-6 text-center">🏭 Задание 9</h1>
     <div class="flex flex-col">
-      <button onclick="openRefMenu()" class="menu-card border-l-4 border-l-yellow-500">
-        <div class="text-4xl mb-3">📚</div>
-        <h2 class="text-xl font-bold text-gray-800">Справочник</h2>
-        <p class="text-sm text-gray-500 mt-1">Все данные из шпаргалки</p>
+      <button onclick="startRank9('world')" class="menu-card border-l-4 border-l-teal-500">
+        <div class="text-4xl mb-3">🏆</div>
+        <h2 class="text-xl font-bold text-gray-800">Рейтинг: Мир</h2>
+        <p class="text-sm text-gray-500 mt-1">Прорешать места с 1-го по последнее</p>
       </button>
-      <button onclick="initIndustryMap()" class="menu-card border-l-4 border-l-orange-500">
-        <div class="text-4xl mb-3">📍</div>
-        <h2 class="text-xl font-bold text-gray-800">Карта отраслей</h2>
-        <p class="text-sm text-gray-500 mt-1">Визуальные зоны на карте</p>
-      </button>
-      <button onclick="startQuizMenu()" class="menu-card border-l-4 border-l-blue-500">
-        <div class="text-4xl mb-3">🎮</div>
-        <h2 class="text-xl font-bold text-gray-800">Тренажёр</h2>
-        <p class="text-sm text-gray-500 mt-1">Проверить знания (3 из 6)</p>
-      </button>
-      <button onclick="startRank9('russia')" class="menu-card border-l-4 border-l-emerald-500">
-  <div class="text-4xl mb-3">🏆</div>
-  <h2 class="text-xl font-bold text-gray-800">Рейтинг: Россия</h2>
-  <p class="text-sm text-gray-500 mt-1">1–3 место в отрасли</p>
-</button>
-<button onclick="startRank9('world')" class="menu-card border-l-4 border-l-teal-500">
-  <div class="text-4xl mb-3">🏆</div>
-  <h2 class="text-xl font-bold text-gray-800">Рейтинг: Мир</h2>
-  <p class="text-sm text-gray-500 mt-1">1–3 место в отрасли</p>
-</button>
     </div>
   </div>
 </div>
@@ -465,9 +445,9 @@ body.show-manual-bar #screen-task4-play .bottom-20 { bottom: 136px !important; }
 </div>
 
 <div id="manual-stat-bar">
-  <span id="msb-counter">—</span>
-  <button id="msb-correct" onclick="manualMark(true)">✅ Верно</button>
-  <button id="msb-wrong" onclick="manualMark(false)">❌ Неверно</button>
+  <span id="msb-counter" class="font-bold text-gray-700 text-sm">✅ 0 | ❌ 0</span>
+  <button id="msb-review-wrong" onclick="startRank9('world', 'wrong')" style="display: none; background: #fee2e2; color: #991b1b; border: 2px solid #fca5a5;">Повторить ошибки</button>
+  <button id="msb-review-correct" onclick="startRank9('world', 'correct')" style="display: none; background: #dcfce7; color: #166534; border: 2px solid #86efac;">Повторить верные</button>
 </div>
   <div id="neuro-panel" class="hidden fixed bottom-24 right-6 z-[2500] w-[380px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-gray-200 flex-col overflow-hidden" style="max-height: 70vh;">
   <div class="bg-blue-600 text-white px-4 py-3 flex items-center justify-between">
@@ -2236,16 +2216,7 @@ showScreen = function(id, push = true) {
    ЗАДАНИЕ 9 · РЕЙТИНГ РЕГИОНОВ
    ⚠️ ranked-массивы — ПРИМЕРНЫЕ. Замени на точные данные с фоток.
    ============================================================ */
-const DECOY_RU_EXTRA = [
-  "Курская область","Смоленская область","Мурманская область","Республика Карелия",
-  "Тверская область","Калининградская область","Псковская область","Новгородская область",
-  "Республика Коми","Магаданская область","Камчатский край","Чукотский АО",
-  "Республика Тыва","Тюменская область","Архангельская область","Астраханская область",
-  "Курганская область","Забайкальский край","Республика Бурятия","Республика Алтай",
-  "Еврейская АО","Сахалинская область","Амурская область","Вологодская область",
-  "Кировская область","Ульяновская область","Пензенская область","Тамбовская область"
-];
-
+// --- Данные для фейковых вариантов (не входящих в топ) ---
 const DECOY_WORLD_EXTRA = [
   "Германия","Франция","Япония","Италия","Испания","Швеция","Финляндия","Швейцария",
   "Польша","Чехия","Великобритания","Португалия","Греция","Норвегия","Исландия",
@@ -2261,127 +2232,149 @@ const DECOY_WORLD_EXTRA = [
   "Латвия","Эстония","Словения","Хорватия","Сербия","Болгария","Румыния","Словакия"
 ];
 
+// Данные строго с твоих фотографий (порядок = место в рейтинге)
 const RANK_DB = {
-  russia: {
-    "Нефтяная промышленность": {
-      ranked: ["Ханты-Мансийский АО","Ямало-Ненецкий АО","Республика Татарстан","Республика Башкортостан","Самарская область","Оренбургская область","Пермский край"]
-    },
-    "Газовая промышленность": {
-      ranked: ["Ямало-Ненецкий АО","Ханты-Мансийский АО","Оренбургская область","Астраханская область","Республика Коми","Сахалинская область"]
-    },
-    "Угольная промышленность": {
-      ranked: ["Кемеровская область","Красноярский край","Республика Саха (Якутия)","Республика Коми","Иркутская область","Ростовская область"]
-    },
-    "Крупные ГЭС": {
-      ranked: ["Иркутская область","Красноярский край","Республика Хакасия","Волгоградская область","Амурская область","Республика Дагестан"]
-    },
-    "АЭС": {
-      ranked: ["Ленинградская область","Курская область","Саратовская область","Тверская область","Смоленская область","Мурманская область"]
-    },
-    "Крупные ТЭС": {
-      ranked: ["Ханты-Мансийский АО","Ямало-Ненецкий АО","Красноярский край","Иркутская область","Республика Коми"]
-    }
-  },
   world: {
-    "Производство цинка": { ranked: ["Китай", "Республика Корея", "Индия"] },
-    "Добыча цинка": { ranked: ["Китай", "Перу", "Австралия"] },
-    "Производство сахара": { ranked: ["Бразилия", "Индия", "Таиланд"] },
-    "Производство электроэнергии (ТЭС на угле)": { ranked: ["Китай", "США", "Индия"] },
-    "Производство электроэнергии (АЭС)": { ranked: ["Франция", "Бельгия", "Литва"] },
-    "Производство электроэнергии (ГЭС)": { ranked: ["Норвегия", "Канада", "Бразилия"] },
-    "Сбор хлопчатника": { ranked: ["Китай", "Индия", "США"] },
-    "Добыча угля": { ranked: ["Китай", "Индия", "Индонезия"] },
-    "Экспорт угля": { ranked: ["Австралия", "Индонезия", "Россия"] },
-    "Отрасль химии органического синтеза": { ranked: ["Китай", "США", "Саудовская Аравия"] },
-    "Производство морских судов": { ranked: ["Китай", "Республика Корея", "Япония"] },
-    "Добыча железной руды": { ranked: ["Австралия", "Бразилия", "Китай"] },
-    "Поголовье крупного рогатого скота": { ranked: ["Индия", "Бразилия", "Китай"] },
-    "Производство молока": { ranked: ["Индия", "США", "Китай"] },
-    "Добыча бокситов": { ranked: ["Гвинея", "Австралия", "Китай"] },
-    "Производство самолетов": { ranked: ["США", "Франция", "Китай"] },
-    "Производство электроэнергии (всего)": { ranked: ["Китай", "США", "Индия"] },
-    "Производство хлопчато-бумажных тканей": { ranked: ["Китай", "Индия", "Пакистан"] },
-    "Производство меди": { ranked: ["Китай", "Чили", "ДР Конго"] },
-    "Производство стали": { ranked: ["Китай", "Индия", "Япония"] },
-    "Добыча калийной соли": { ranked: ["Канада", "Россия", "Китай"] },
-    "Лесозаготовка": { ranked: ["США", "Россия", "Китай"] },
-    "Производство легковых автомобилей": { ranked: ["Китай", "США", "Япония"] },
-    "Производство риса": { ranked: ["Китай", "Индия", "Бангладеш"] },
-    "Производство бумаги и картона": { ranked: ["Китай", "США", "Япония"] },
-    "Производство целлюлозы": { ranked: ["США", "Бразилия", "Китай"] },
-    "Тоннаж морского флота": { ranked: ["Панама", "Либерия", "Маршалловы Острова"] },
-    "Добыча нефти": { ranked: ["США", "Россия", "Саудовская Аравия"] },
-    "Экспорт нефти": { ranked: ["Саудовская Аравия", "Канада", "Россия"] },
-    "Производство чая": { ranked: ["Китай", "Индия", "Кения"] },
-    "Сбор сахарного тростника": { ranked: ["Бразилия", "Индия", "Китай"] },
-    "Производство пшеницы": { ranked: ["Китай", "Индия", "Россия"] },
-    "Добыча природного газа": { ranked: ["США", "Россия", "Иран"] },
-    "Экспорт природного газа": { ranked: ["США", "Россия", "Катар"] },
-    "Добыча меди": { ranked: ["Чили", "ДР Конго", "Перу"] },
-    "Производство какао-бобов": { ranked: ["Кот-д'Ивуар", "Гана", "Индонезия"] },
-    "Производство электроэнергии на душу населения": { ranked: ["Исландия", "Норвегия", "Кувейт"] },
-    "Производство никеля": { ranked: ["Индонезия", "Китай", "Япония"] },
-    "Добыча никеля": { ranked: ["Индонезия", "Филиппины", "Россия"] },
-    "Производство металлического алюминия": { ranked: ["Китай", "Индия", "Россия"] },
-    "Производство фосфорных удобрений": { ranked: ["Китай", "Марокко", "США"] },
-    "Производство кофе": { ranked: ["Бразилия", "Вьетнам", "Колумбия"] },
-    "Сбор сахарной свеклы": { ranked: ["Россия", "Франция", "США"] },
-    "Производство азотных удобрений": { ranked: ["Китай", "Россия", "Индия"] },
-    "Производство кукурузы": { ranked: ["США", "Китай", "Бразилия"] },
-    "Производство обуви (шкур овец)": { ranked: ["Китай", "Австралия", "Новая Зеландия"] },
-    "Поголовье овец": { ranked: ["Китай", "Австралия", "Индия"] },
-    "Производство олова": { ranked: ["Китай", "Индонезия", "Перу"] },
-    "Добыча оловянных руд": { ranked: ["Китай", "Индонезия", "Мьянма"] },
-    "Добыча фосфоритов": { ranked: ["Китай", "Марокко", "США"] }
+    "Производство цинка": { ranked: ["Китай", "Республика Корея", "Индия", "Канада", "Япония", "Испания", "Австралия"] },
+    "Добыча цинка": { ranked: ["Китай", "Перу", "Австралия", "Индия", "США", "Мексика", "Боливия"] },
+    "Производство сахара": { ranked: ["Бразилия", "Индия", "Таиланд", "Китай", "США"] },
+    "Производство электроэнергии (ТЭС)": { ranked: ["Китай", "США", "Индия", "Россия", "Япония"] },
+    "Производство электроэнергии (АЭС)": { ranked: ["Франция", "Бельгия", "Литва", "Словакия", "Украина"] },
+    "Производство электроэнергии (ГЭС)": { ranked: ["Норвегия", "Канада", "Бразилия", "Парагвай", "Таджикистан"] },
+    "Сбор хлопчатника": { ranked: ["Китай", "Индия", "США", "Бразилия", "Пакистан"] },
+    "Добыча угля": { ranked: ["Китай", "Индия", "Индонезия", "США", "Россия", "Австралия"] },
+    "Экспорт угля": { ranked: ["Австралия", "Индонезия", "Россия", "США", "Монголия"] },
+    "Отрасль химии органического синтеза": { ranked: ["Китай", "США", "Саудовская Аравия", "Германия", "Индия"] },
+    "Производство морских судов": { ranked: ["Китай", "Республика Корея", "Япония", "Италия", "Франция"] },
+    "Добыча железной руды": { ranked: ["Австралия", "Бразилия", "Китай", "Индия", "Россия"] },
+    "Поголовье крупного рогатого скота": { ranked: ["Индия", "Бразилия", "Китай", "США", "Эфиопия"] },
+    "Производство молока": { ranked: ["Индия", "США", "Китай", "Пакистан", "Бразилия"] },
+    "Добыча бокситов": { ranked: ["Гвинея", "Австралия", "Китай", "Бразилия", "Индонезия"] },
+    "Производство самолетов": { ranked: ["США", "Франция", "Китай", "Германия", "Великобритания"] },
+    "Производство электроэнергии (всего)": { ranked: ["Китай", "США", "Индия", "Россия", "Япония"] },
+    "Производство хлопчато-бумажных тканей": { ranked: ["Китай", "Индия", "Пакистан", "США", "Бангладеш"] },
+    "Производство меди": { ranked: ["Китай", "Чили", "ДР Конго", "Перу", "Россия"] },
+    "Производство стали": { ranked: ["Китай", "Индия", "Япония", "США", "Россия"] },
+    "Добыча калийной соли": { ranked: ["Канада", "Россия", "Китай", "Беларусь"] },
+    "Лесозаготовка": { ranked: ["США", "Россия", "Китай", "Бразилия", "Канада"] },
+    "Производство легковых автомобилей": { ranked: ["Китай", "США", "Япония", "Индия", "Мексика"] },
+    "Производство риса": { ranked: ["Китай", "Индия", "Бангладеш", "Индонезия", "Вьетнам"] },
+    "Производство бумаги и картона": { ranked: ["Китай", "США", "Япония", "Германия", "Индия"] },
+    "Производство целлюлозы": { ranked: ["США", "Бразилия", "Китай", "Канада", "Швеция"] },
+    "Тоннаж морского флота": { ranked: ["Панама", "Либерия", "Маршалловы Острова", "Гонконг", "Сингапур"] },
+    "Добыча нефти": { ranked: ["США", "Россия", "Саудовская Аравия", "Канада", "Иран"] },
+    "Экспорт нефти": { ranked: ["Саудовская Аравия", "Канада", "Россия", "США", "ОАЭ"] },
+    "Производство чая": { ranked: ["Китай", "Индия", "Кения", "Шри-Ланка", "Вьетнам"] },
+    "Сбор сахарного тростника": { ranked: ["Бразилия", "Индия", "Китай", "Таиланд", "Пакистан"] },
+    "Производство пшеницы": { ranked: ["Китай", "Индия", "Россия", "США", "Канада"] },
+    "Добыча природного газа": { ranked: ["США", "Россия", "Иран", "Китай", "Канада"] },
+    "Экспорт природного газа": { ranked: ["США", "Россия", "Катар", "Норвегия", "Австралия"] },
+    "Добыча меди": { ranked: ["Чили", "ДР Конго", "Перу", "Китай", "США"] },
+    "Производство какао-бобов": { ranked: ["Кот-д'Ивуар", "Гана", "Индонезия", "Нигерия", "Камерун"] },
+    "Производство электроэнергии на душу населения": { ranked: ["Исландия", "Норвегия", "Кувейт", "Катар", "ОАЭ"] },
+    "Производство никеля": { ranked: ["Индонезия", "Китай", "Япония", "Канада", "Россия"] },
+    "Добыча никеля": { ranked: ["Индонезия", "Филиппины", "Россия", "Канада", "Китай"] },
+    "Производство металлического алюминия": { ranked: ["Китай", "Индия", "Россия", "Канада", "ОАЭ"] },
+    "Производство фосфорных удобрений": { ranked: ["Китай", "Марокко", "США", "Россия"] },
+    "Производство кофе": { ranked: ["Бразилия", "Вьетнам", "Колумбия", "Индонезия", "Эфиопия"] },
+    "Сбор сахарной свеклы": { ranked: ["Россия", "Франция", "США", "Германия", "Турция"] },
+    "Производство азотных удобрений": { ranked: ["Китай", "Россия", "Индия", "США", "Египет"] },
+    "Производство кукурузы": { ranked: ["США", "Китай", "Бразилия", "Аргентина", "Украина"] },
+    "Производство обуви (шкур овец)": { ranked: ["Китай", "Австралия", "Новая Зеландия", "Великобритания", "Турция"] },
+    "Поголовье овец": { ranked: ["Китай", "Австралия", "Индия", "Нигерия", "Судан"] },
+    "Производство олова": { ranked: ["Китай", "Индонезия", "Перу", "Малайзия", "Бразилия"] },
+    "Добыча оловянных руд": { ranked: ["Китай", "Индонезия", "Мьянма", "Перу", "Бразилия"] },
+    "Добыча фосфоритов": { ranked: ["Китай", "Марокко", "США", "Россия"] }
   }
 };
 
-let rank9Industries = [], rank9Current = null, rank9Answered = false, rank9QNum = 1, rank9Region = 'russia';
+// --- Логика тренажера ---
+let rank9Queue = [];
+let rank9Current = null;
+let rank9Answered = false;
+let rank9QNum = 1;
+let rank9Region = 'world';
 
-function getDecoyPool(region) {
-  const base = region === 'russia' ? FAKE_RU : FAKE_WORLD;
-  const extra = region === 'russia' ? DECOY_RU_EXTRA : DECOY_WORLD_EXTRA;
-  return [...new Set([...base, ...extra])];
+// Хранилище для повторов
+let rank9History = { correct: [], wrong: [] };
+let rank9TotalCorrect = 0;
+let rank9TotalWrong = 0;
+
+function updateMsbCounter() {
+  const el = document.getElementById('msb-counter');
+  if (el) el.textContent = `✅ ${rank9TotalCorrect} | ❌ ${rank9TotalWrong}`;
+
+  const btnWrong = document.getElementById('msb-review-wrong');
+  const btnCorrect = document.getElementById('msb-review-correct');
+  if (btnWrong) btnWrong.style.display = rank9History.wrong.length > 0 ? 'block' : 'none';
+  if (btnCorrect) btnCorrect.style.display = rank9History.correct.length > 0 ? 'block' : 'none';
 }
 
-function startRank9(region) {
+// mode: 'new' (с нуля), 'wrong' (только ошибки), 'correct' (только верные)
+function startRank9(region, mode = 'new') {
   rank9Region = region;
-  const data = RANK_DB[region];
-  if (!data) return;
-  rank9Industries = Object.keys(data).sort(() => Math.random() - 0.5);
-  rank9QNum = 1;
-  document.getElementById('rank9-q-num').textContent = rank9QNum;
+  
+  if (mode === 'new') {
+    rank9History = { correct: [], wrong: [] };
+    rank9TotalCorrect = 0;
+    rank9TotalWrong = 0;
+    
+    // Формируем очередь: сначала все 1-е места, потом 2-е и т.д. по отраслям
+    const industries = Object.keys(RANK_DB[region]).sort(() => Math.random() - 0.5);
+    rank9Queue = [];
+    for (const ind of industries) {
+      const totalRanks = RANK_DB[region][ind].ranked.length;
+      for (let i = 0; i < totalRanks; i++) {
+        rank9Queue.push({ industry: ind, rankIdx: i });
+      }
+    }
+  } else if (mode === 'wrong') {
+    rank9Queue = [...rank9History.wrong];
+  } else if (mode === 'correct') {
+    rank9Queue = [...rank9History.correct];
+  }
+
+  if (rank9Queue.length === 0) {
+    alert('Тут пока пусто!');
+    return;
+  }
+
   showScreen('screen-task9-rank-play');
-  setStatKey('rank9');
+  setStatKey('none'); // Отключаем старую ручную панель
+  updateMsbCounter();
   nextRank9();
 }
 
 function nextRank9() {
   document.getElementById('rank9-btn-next').classList.add('hidden');
   document.getElementById('rank9-explanation').classList.add('hidden');
-  if (rank9Industries.length === 0) {
+  
+  if (rank9Queue.length === 0) {
     document.getElementById('rank9-theme').textContent = '🏁 Готово!';
     document.getElementById('rank9-rank').textContent = '';
     document.getElementById('rank9-options').innerHTML = '';
     document.getElementById('rank9-rem').textContent = '0';
     return;
   }
-  const industry = rank9Industries.pop();
-  const data = RANK_DB[rank9Region][industry];
-  if (!data || !data.ranked || data.ranked.length === 0) { nextRank9(); return; }
-  const maxRank = Math.min(3, data.ranked.length);
-  const rankIdx = Math.floor(Math.random() * maxRank);
-  const rankNumber = rankIdx + 1;
-  rank9Current = { industry, correct: data.ranked[rankIdx], rankNumber };
-  document.getElementById('rank9-theme').textContent = industry;
-  document.getElementById('rank9-rank').textContent = `🥇 ${rankNumber}-е место`;
-  document.getElementById('rank9-rem').textContent = rank9Industries.length;
-  const decoyPool = getDecoyPool(rank9Region).filter(x => !data.ranked.includes(x));
-  if (decoyPool.length === 0) { nextRank9(); return; }
+
+  const q = rank9Queue.shift();
+  const data = RANK_DB[rank9Region][q.industry];
+  const correctCountry = data.ranked[q.rankIdx];
+  const rankNumber = q.rankIdx + 1;
+  rank9Current = { industry: q.industry, correct: correctCountry, rankNumber, q };
+
+  // Ищем неправильный ответ (которого нет в списке этой отрасли)
+  const decoyPool = DECOY_WORLD_EXTRA.filter(x => !data.ranked.includes(x));
   const decoy = decoyPool[Math.floor(Math.random() * decoyPool.length)];
-  const options = [data.ranked[rankIdx], decoy].sort(() => Math.random() - 0.5);
+  const options = [correctCountry, decoy].sort(() => Math.random() - 0.5);
+
+  document.getElementById('rank9-theme').textContent = q.industry;
+  document.getElementById('rank9-rank').textContent = `🥇 ${rankNumber}-е место`;
+  document.getElementById('rank9-rem').textContent = rank9Queue.length + 1;
+
   const container = document.getElementById('rank9-options');
   container.innerHTML = '';
+  
   options.forEach((opt, i) => {
     const btn = document.createElement('button');
     btn.className = 'option-btn w-full text-left px-4 py-3 rounded-xl font-medium text-gray-700 bg-white mb-2 cursor-pointer transition';
@@ -2389,6 +2382,7 @@ function nextRank9() {
     btn.onclick = () => checkRank9(opt, btn);
     container.appendChild(btn);
   });
+  
   rank9Answered = false;
   document.getElementById('rank9-q-num').textContent = rank9QNum++;
 }
@@ -2397,35 +2391,49 @@ function checkRank9(selected, btn) {
   if (rank9Answered) return;
   rank9Answered = true;
   const isCorrect = selected === rank9Current.correct;
+  
   document.querySelectorAll('#rank9-options .option-btn').forEach(b => {
     b.disabled = true;
     const text = b.innerText.replace(/^\d+\s*/, '').trim();
     if (text === rank9Current.correct) b.classList.add('correct');
     else if (b === btn) b.classList.add('wrong');
   });
+
   const exp = document.getElementById('rank9-explanation');
   if (isCorrect) {
-    stats.rank9Correct = (stats.rank9Correct || 0) + 1;
-    exp.innerHTML = `<strong>Верно!</strong> ${rank9Current.correct} — ${rank9Current.rankNumber}-е место в отрасли «${rank9Current.industry}».`;
+    rank9TotalCorrect++;
+    // Добавляем в историю только если это не повтор
+    if (!rank9History.correct.find(x => x.industry === rank9Current.q.industry && x.rankIdx === rank9Current.q.rankIdx)) {
+        rank9History.correct.push(rank9Current.q);
+    }
+    exp.innerHTML = `<strong>Верно!</strong> ${rank9Current.correct} — ${rank9Current.rankNumber}-е место.`;
     exp.className = 'mt-5 p-3 bg-green-50 text-green-800 text-sm rounded-lg border border-green-200';
   } else {
-    stats.rank9Wrong = (stats.rank9Wrong || 0) + 1;
+    rank9TotalWrong++;
+    // Добавляем в ошибки
+    if (!rank9History.wrong.find(x => x.industry === rank9Current.q.industry && x.rankIdx === rank9Current.q.rankIdx)) {
+        rank9History.wrong.push(rank9Current.q);
+    }
     exp.innerHTML = `<strong>Ошибка.</strong> На ${rank9Current.rankNumber}-м месте — <b>${rank9Current.correct}</b>.`;
     exp.className = 'mt-5 p-3 bg-red-50 text-red-800 text-sm rounded-lg border border-red-200';
   }
-  saveStats(); exp.classList.remove('hidden');
+  
+  updateMsbCounter();
+  exp.classList.remove('hidden');
   document.getElementById('rank9-btn-next').classList.remove('hidden');
 }
-
-function askNeuroRank9() {
+  function askNeuroRank9() {
   const theme = document.getElementById('rank9-theme').textContent;
   const rank = document.getElementById('rank9-rank').textContent;
-  const msg = `Помоги с заданием 9 ЕГЭ по географии. Отрасль: «${theme}». Нужно определить ${rank}. Объясни, почему именно этот регион/страна.`;
+  const msg = `Помоги с заданием 9 ЕГЭ по географии. Отрасль: «${theme}». Нужно определить ${rank}. Объясни, почему именно эта страна.`;
   const panel = document.getElementById('neuro-panel');
   if (panel) panel.classList.remove('hidden');
   const input = document.getElementById('neuro-input');
-  if (input) { input.value = msg; if (typeof sendNeuroMessage === 'function') sendNeuroMessage(); }
+  if (input) { 
+    input.value = msg; 
+    if (typeof sendNeuroMessage === 'function') sendNeuroMessage(); 
+  }
 }
-</script>
+  </script>
 </body>
 </html>
