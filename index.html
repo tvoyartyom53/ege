@@ -31,6 +31,27 @@
   select { appearance: none; background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1em; }
   #neuro-panel { display: flex; }
   #neuro-panel.hidden { display: none; }
+  /* === нижняя панель Верно/Неверно === */
+#manual-stat-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 2600;
+  display: none; align-items: center; justify-content: center; gap: 10px;
+  padding: 10px 16px; background: rgba(255,255,255,0.97);
+  border-top: 1px solid #e5e7eb; box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+  backdrop-filter: blur(6px);
+}
+body.show-manual-bar #manual-stat-bar { display: flex; }
+#msb-counter { font-size: 13px; color: #4b5563; font-weight: 700; min-width: 90px; text-align: center; }
+#manual-stat-bar button { font-weight: 700; border-radius: 12px; padding: 10px 18px; font-size: 15px; cursor: pointer; transition: transform 0.1s; }
+#manual-stat-bar button:active { transform: scale(0.95); }
+#msb-correct { background: #dcfce7; color: #166534; border: 2px solid #86efac; }
+#msb-wrong { background: #fee2e2; color: #991b1b; border: 2px solid #fca5a5; }
+body.show-manual-bar #screen-quiz-play.active,
+body.show-manual-bar #screen-task9-play.active,
+body.show-manual-bar #screen-task9-rank-play.active,
+body.show-manual-bar #screen-task12-play.active,
+body.show-manual-bar #screen-rus-play.active { padding-bottom: 92px; }
+body.show-manual-bar #screen-task4-play .bottom-6 { bottom: 84px !important; }
+body.show-manual-bar #screen-task4-play .bottom-20 { bottom: 136px !important; }
 </style>
 </head>
 <body>
@@ -207,6 +228,16 @@
         <h2 class="text-xl font-bold text-gray-800">Тренажёр</h2>
         <p class="text-sm text-gray-500 mt-1">Проверить знания (3 из 6)</p>
       </button>
+      <button onclick="startRank9('russia')" class="menu-card border-l-4 border-l-emerald-500">
+  <div class="text-4xl mb-3">🏆</div>
+  <h2 class="text-xl font-bold text-gray-800">Рейтинг: Россия</h2>
+  <p class="text-sm text-gray-500 mt-1">1–3 место в отрасли</p>
+</button>
+<button onclick="startRank9('world')" class="menu-card border-l-4 border-l-teal-500">
+  <div class="text-4xl mb-3">🏆</div>
+  <h2 class="text-xl font-bold text-gray-800">Рейтинг: Мир</h2>
+  <p class="text-sm text-gray-500 mt-1">1–3 место в отрасли</p>
+</button>
     </div>
   </div>
 </div>
@@ -241,7 +272,26 @@
   </div>
 </div>
 
-<div id="screen-geo-industry-map" class="screen">
+<div id="screen-task9-rank-play" class="screen p-4">
+  <div class="max-w-2xl mx-auto w-full">
+    <div class="flex justify-between items-center mb-4">
+      <div class="text-sm text-gray-500">Осталось: <span id="rank9-rem">0</span></div>
+      <div class="text-sm font-bold text-gray-600">Вопрос <span id="rank9-q-num">1</span></div>
+    </div>
+    <div class="bg-white rounded-2xl shadow-lg p-6 relative overflow-hidden">
+      <div class="absolute top-0 left-0 h-1 bg-emerald-500 w-full"></div>
+      <div class="text-xs text-emerald-600 font-bold uppercase tracking-wider mb-2">Отрасль</div>
+      <h2 id="rank9-theme" class="text-xl font-bold text-gray-800 mb-1">Загрузка...</h2>
+      <div id="rank9-rank" class="text-lg font-bold text-emerald-700 mb-2">...</div>
+      <div class="text-sm text-gray-500 mb-5">Выбери регион/страну, которая занимает указанное место:</div>
+      <div id="rank9-options" class="space-y-3"></div>
+      <div id="rank9-explanation" class="mt-5 p-3 bg-yellow-50 text-yellow-800 text-sm rounded-lg border border-yellow-200 hidden"></div>
+      <button onclick="askNeuroRank9()" class="mt-4 text-xs text-blue-600 hover:text-blue-800 underline block mx-auto">🧠 Спросить Нейротёму</button>
+    </div>
+    <button id="rank9-btn-next" onclick="nextRank9()" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl mt-4 shadow hidden border-none cursor-pointer">Дальше →</button>
+  </div>
+</div>
+  <div id="screen-geo-industry-map" class="screen">
   <div id="map-industries"></div>
   <div class="absolute top-4 left-4 z-[1000] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm">
     <div class="bg-white/95 backdrop-blur p-4 rounded-xl shadow-lg border border-gray-200">
@@ -414,7 +464,12 @@
   </div>
 </div>
 
-<div id="neuro-panel" class="hidden fixed bottom-24 right-6 z-[2500] w-[380px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-gray-200 flex-col overflow-hidden" style="max-height: 70vh;">
+<div id="manual-stat-bar">
+  <span id="msb-counter">—</span>
+  <button id="msb-correct" onclick="manualMark(true)">✅ Верно</button>
+  <button id="msb-wrong" onclick="manualMark(false)">❌ Неверно</button>
+</div>
+  <div id="neuro-panel" class="hidden fixed bottom-24 right-6 z-[2500] w-[380px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-gray-200 flex-col overflow-hidden" style="max-height: 70vh;">
   <div class="bg-blue-600 text-white px-4 py-3 flex items-center justify-between">
     <div class="font-semibold flex items-center gap-2"><span>🧠</span> Нейротёма</div>
     <button id="neuro-close" onclick="closeNeuroPanel()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
@@ -2111,6 +2166,266 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+/* ============================================================
+   НИЖНЯЯ ПАНЕЛЬ "ВЕРНО/НЕВЕРНО" + РЕЙТИНГ 9 ЗАДАНИЯ
+   ============================================================ */
+let currentStatKey = null;
+
+function updateMsbCounter() {
+  const el = document.getElementById('msb-counter');
+  if (!el) return;
+  if (!currentStatKey) { el.textContent = '—'; return; }
+  const c = stats[currentStatKey + 'Correct'] || 0;
+  const w = stats[currentStatKey + 'Wrong'] || 0;
+  el.textContent = `✅ ${c} | ❌ ${w}`;
+}
+function setStatKey(key) { currentStatKey = key; updateMsbCounter(); }
+function manualMark(isCorrect) {
+  if (!currentStatKey) return;
+  if (isCorrect) stats[currentStatKey + 'Correct'] = (stats[currentStatKey + 'Correct'] || 0) + 1;
+  else stats[currentStatKey + 'Wrong'] = (stats[currentStatKey + 'Wrong'] || 0) + 1;
+  saveStats(); updateMsbCounter();
+  const btn = document.getElementById(isCorrect ? 'msb-correct' : 'msb-wrong');
+  if (btn) { btn.style.transform = 'scale(0.9)'; setTimeout(() => { btn.style.transform = ''; }, 120); }
+}
+
+stats.rank9Correct = stats.rank9Correct || 0;
+stats.rank9Wrong = stats.rank9Wrong || 0;
+EMPTY_STATS.rank9Correct = 0;
+EMPTY_STATS.rank9Wrong = 0;
+
+const _origSaveStats = saveStats;
+saveStats = function() { _origSaveStats(); if (typeof updateMsbCounter === 'function') updateMsbCounter(); };
+
+const _origOpenStatsSubject = openStatsSubject;
+openStatsSubject = function(subject) {
+  _origOpenStatsSubject(subject);
+  if (subject === 'geo') {
+    const content = document.getElementById('stats-details-content');
+    if (content) content.innerHTML += statBlock('Задание 9 · Рейтинг регионов', stats.rank9Correct || 0, stats.rank9Wrong || 0);
+  }
+};
+
+const _origShowScreen = showScreen;
+showScreen = function(id, push = true) {
+  _origShowScreen(id, push);
+  const playScreens = ['screen-quiz-play','screen-task4-play','screen-task9-play','screen-task9-rank-play','screen-task12-play','screen-rus-play'];
+  if (playScreens.includes(id)) document.body.classList.add('show-manual-bar');
+  else document.body.classList.remove('show-manual-bar');
+};
+
+(function() {
+  const wrap = (name, keyFn) => {
+    if (typeof window[name] === 'function') {
+      const orig = window[name];
+      window[name] = function(...args) {
+        const r = orig.apply(this, args);
+        try { const k = keyFn(...args); if (k) setStatKey(k); } catch(e) {}
+        return r;
+      };
+    }
+  };
+  wrap('startQuiz', () => 'lit');
+  wrap('startMapTopic', () => 'map');
+  wrap('startQuizMenu', () => 'q9');
+  wrap('startTask12Quiz', () => 'q12');
+  wrap('startRusTask', (task) => 'rus' + String(task).replace('task', ''));
+})();
+
+/* ============================================================
+   ЗАДАНИЕ 9 · РЕЙТИНГ РЕГИОНОВ
+   ⚠️ ranked-массивы — ПРИМЕРНЫЕ. Замени на точные данные с фоток.
+   ============================================================ */
+const DECOY_RU_EXTRA = [
+  "Курская область","Смоленская область","Мурманская область","Республика Карелия",
+  "Тверская область","Калининградская область","Псковская область","Новгородская область",
+  "Республика Коми","Магаданская область","Камчатский край","Чукотский АО",
+  "Республика Тыва","Тюменская область","Архангельская область","Астраханская область",
+  "Курганская область","Забайкальский край","Республика Бурятия","Республика Алтай",
+  "Еврейская АО","Сахалинская область","Амурская область","Вологодская область",
+  "Кировская область","Ульяновская область","Пензенская область","Тамбовская область"
+];
+
+const DECOY_WORLD_EXTRA = [
+  "Германия","Франция","Япония","Италия","Испания","Швеция","Финляндия","Швейцария",
+  "Польша","Чехия","Великобритания","Португалия","Греция","Норвегия","Исландия",
+  "Монголия","Казахстан","Беларусь","Украина","Венгрия","Австрия","Бельгия","Нидерланды",
+  "Дания","Ирландия","Новая Зеландия","Аргентина","Чили","Перу","Венесуэла","Нигерия",
+  "ЮАР","Египет","Турция","Пакистан","Бангладеш","Вьетнам","Таиланд","Малайзия",
+  "Филиппины","Колумбия","Мексика","Алжир","Ливия","Ангола","Шри-Ланка","Кения",
+  "Куба","Боливия","Парагвай","Уругвай","Эквадор","Гватемала","Гондурас","Тунис",
+  "Марокко","Сенегал","Зимбабве","Замбия","Мозамбик","Мадагаскар","Непал","Мьянма",
+  "Камбоджа","Лаос","КНДР","Тайвань","Сингапур","ОАЭ","Катар","Кувейт","Оман",
+  "Бахрейн","Иордания","Ливан","Сирия","Ирак","Афганистан","Узбекистан","Кыргызстан",
+  "Таджикистан","Туркменистан","Азербайджан","Армения","Грузия","Молдова","Литва",
+  "Латвия","Эстония","Словения","Хорватия","Сербия","Болгария","Румыния","Словакия"
+];
+
+const RANK_DB = {
+  russia: {
+    "Нефтяная промышленность": {
+      ranked: ["Ханты-Мансийский АО","Ямало-Ненецкий АО","Республика Татарстан","Республика Башкортостан","Самарская область","Оренбургская область","Пермский край"]
+    },
+    "Газовая промышленность": {
+      ranked: ["Ямало-Ненецкий АО","Ханты-Мансийский АО","Оренбургская область","Астраханская область","Республика Коми","Сахалинская область"]
+    },
+    "Угольная промышленность": {
+      ranked: ["Кемеровская область","Красноярский край","Республика Саха (Якутия)","Республика Коми","Иркутская область","Ростовская область"]
+    },
+    "Крупные ГЭС": {
+      ranked: ["Иркутская область","Красноярский край","Республика Хакасия","Волгоградская область","Амурская область","Республика Дагестан"]
+    },
+    "АЭС": {
+      ranked: ["Ленинградская область","Курская область","Саратовская область","Тверская область","Смоленская область","Мурманская область"]
+    },
+    "Крупные ТЭС": {
+      ranked: ["Ханты-Мансийский АО","Ямало-Ненецкий АО","Красноярский край","Иркутская область","Республика Коми"]
+    }
+  },
+  world: {
+    "Производство цинка": { ranked: ["Китай", "Республика Корея", "Индия"] },
+    "Добыча цинка": { ranked: ["Китай", "Перу", "Австралия"] },
+    "Производство сахара": { ranked: ["Бразилия", "Индия", "Таиланд"] },
+    "Производство электроэнергии (ТЭС на угле)": { ranked: ["Китай", "США", "Индия"] },
+    "Производство электроэнергии (АЭС)": { ranked: ["Франция", "Бельгия", "Литва"] },
+    "Производство электроэнергии (ГЭС)": { ranked: ["Норвегия", "Канада", "Бразилия"] },
+    "Сбор хлопчатника": { ranked: ["Китай", "Индия", "США"] },
+    "Добыча угля": { ranked: ["Китай", "Индия", "Индонезия"] },
+    "Экспорт угля": { ranked: ["Австралия", "Индонезия", "Россия"] },
+    "Отрасль химии органического синтеза": { ranked: ["Китай", "США", "Саудовская Аравия"] },
+    "Производство морских судов": { ranked: ["Китай", "Республика Корея", "Япония"] },
+    "Добыча железной руды": { ranked: ["Австралия", "Бразилия", "Китай"] },
+    "Поголовье крупного рогатого скота": { ranked: ["Индия", "Бразилия", "Китай"] },
+    "Производство молока": { ranked: ["Индия", "США", "Китай"] },
+    "Добыча бокситов": { ranked: ["Гвинея", "Австралия", "Китай"] },
+    "Производство самолетов": { ranked: ["США", "Франция", "Китай"] },
+    "Производство электроэнергии (всего)": { ranked: ["Китай", "США", "Индия"] },
+    "Производство хлопчато-бумажных тканей": { ranked: ["Китай", "Индия", "Пакистан"] },
+    "Производство меди": { ranked: ["Китай", "Чили", "ДР Конго"] },
+    "Производство стали": { ranked: ["Китай", "Индия", "Япония"] },
+    "Добыча калийной соли": { ranked: ["Канада", "Россия", "Китай"] },
+    "Лесозаготовка": { ranked: ["США", "Россия", "Китай"] },
+    "Производство легковых автомобилей": { ranked: ["Китай", "США", "Япония"] },
+    "Производство риса": { ranked: ["Китай", "Индия", "Бангладеш"] },
+    "Производство бумаги и картона": { ranked: ["Китай", "США", "Япония"] },
+    "Производство целлюлозы": { ranked: ["США", "Бразилия", "Китай"] },
+    "Тоннаж морского флота": { ranked: ["Панама", "Либерия", "Маршалловы Острова"] },
+    "Добыча нефти": { ranked: ["США", "Россия", "Саудовская Аравия"] },
+    "Экспорт нефти": { ranked: ["Саудовская Аравия", "Канада", "Россия"] },
+    "Производство чая": { ranked: ["Китай", "Индия", "Кения"] },
+    "Сбор сахарного тростника": { ranked: ["Бразилия", "Индия", "Китай"] },
+    "Производство пшеницы": { ranked: ["Китай", "Индия", "Россия"] },
+    "Добыча природного газа": { ranked: ["США", "Россия", "Иран"] },
+    "Экспорт природного газа": { ranked: ["США", "Россия", "Катар"] },
+    "Добыча меди": { ranked: ["Чили", "ДР Конго", "Перу"] },
+    "Производство какао-бобов": { ranked: ["Кот-д'Ивуар", "Гана", "Индонезия"] },
+    "Производство электроэнергии на душу населения": { ranked: ["Исландия", "Норвегия", "Кувейт"] },
+    "Производство никеля": { ranked: ["Индонезия", "Китай", "Япония"] },
+    "Добыча никеля": { ranked: ["Индонезия", "Филиппины", "Россия"] },
+    "Производство металлического алюминия": { ranked: ["Китай", "Индия", "Россия"] },
+    "Производство фосфорных удобрений": { ranked: ["Китай", "Марокко", "США"] },
+    "Производство кофе": { ranked: ["Бразилия", "Вьетнам", "Колумбия"] },
+    "Сбор сахарной свеклы": { ranked: ["Россия", "Франция", "США"] },
+    "Производство азотных удобрений": { ranked: ["Китай", "Россия", "Индия"] },
+    "Производство кукурузы": { ranked: ["США", "Китай", "Бразилия"] },
+    "Производство обуви (шкур овец)": { ranked: ["Китай", "Австралия", "Новая Зеландия"] },
+    "Поголовье овец": { ranked: ["Китай", "Австралия", "Индия"] },
+    "Производство олова": { ranked: ["Китай", "Индонезия", "Перу"] },
+    "Добыча оловянных руд": { ranked: ["Китай", "Индонезия", "Мьянма"] },
+    "Добыча фосфоритов": { ranked: ["Китай", "Марокко", "США"] }
+  }
+};
+
+let rank9Industries = [], rank9Current = null, rank9Answered = false, rank9QNum = 1, rank9Region = 'russia';
+
+function getDecoyPool(region) {
+  const base = region === 'russia' ? FAKE_RU : FAKE_WORLD;
+  const extra = region === 'russia' ? DECOY_RU_EXTRA : DECOY_WORLD_EXTRA;
+  return [...new Set([...base, ...extra])];
+}
+
+function startRank9(region) {
+  rank9Region = region;
+  const data = RANK_DB[region];
+  if (!data) return;
+  rank9Industries = Object.keys(data).sort(() => Math.random() - 0.5);
+  rank9QNum = 1;
+  document.getElementById('rank9-q-num').textContent = rank9QNum;
+  showScreen('screen-task9-rank-play');
+  setStatKey('rank9');
+  nextRank9();
+}
+
+function nextRank9() {
+  document.getElementById('rank9-btn-next').classList.add('hidden');
+  document.getElementById('rank9-explanation').classList.add('hidden');
+  if (rank9Industries.length === 0) {
+    document.getElementById('rank9-theme').textContent = '🏁 Готово!';
+    document.getElementById('rank9-rank').textContent = '';
+    document.getElementById('rank9-options').innerHTML = '';
+    document.getElementById('rank9-rem').textContent = '0';
+    return;
+  }
+  const industry = rank9Industries.pop();
+  const data = RANK_DB[rank9Region][industry];
+  if (!data || !data.ranked || data.ranked.length === 0) { nextRank9(); return; }
+  const maxRank = Math.min(3, data.ranked.length);
+  const rankIdx = Math.floor(Math.random() * maxRank);
+  const rankNumber = rankIdx + 1;
+  rank9Current = { industry, correct: data.ranked[rankIdx], rankNumber };
+  document.getElementById('rank9-theme').textContent = industry;
+  document.getElementById('rank9-rank').textContent = `🥇 ${rankNumber}-е место`;
+  document.getElementById('rank9-rem').textContent = rank9Industries.length;
+  const decoyPool = getDecoyPool(rank9Region).filter(x => !data.ranked.includes(x));
+  if (decoyPool.length === 0) { nextRank9(); return; }
+  const decoy = decoyPool[Math.floor(Math.random() * decoyPool.length)];
+  const options = [data.ranked[rankIdx], decoy].sort(() => Math.random() - 0.5);
+  const container = document.getElementById('rank9-options');
+  container.innerHTML = '';
+  options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn w-full text-left px-4 py-3 rounded-xl font-medium text-gray-700 bg-white mb-2 cursor-pointer transition';
+    btn.innerHTML = `<span class="inline-block w-6 h-6 rounded-full bg-gray-100 text-gray-500 text-center text-sm leading-6 mr-2">${i+1}</span> ${opt}`;
+    btn.onclick = () => checkRank9(opt, btn);
+    container.appendChild(btn);
+  });
+  rank9Answered = false;
+  document.getElementById('rank9-q-num').textContent = rank9QNum++;
+}
+
+function checkRank9(selected, btn) {
+  if (rank9Answered) return;
+  rank9Answered = true;
+  const isCorrect = selected === rank9Current.correct;
+  document.querySelectorAll('#rank9-options .option-btn').forEach(b => {
+    b.disabled = true;
+    const text = b.innerText.replace(/^\d+\s*/, '').trim();
+    if (text === rank9Current.correct) b.classList.add('correct');
+    else if (b === btn) b.classList.add('wrong');
+  });
+  const exp = document.getElementById('rank9-explanation');
+  if (isCorrect) {
+    stats.rank9Correct = (stats.rank9Correct || 0) + 1;
+    exp.innerHTML = `<strong>Верно!</strong> ${rank9Current.correct} — ${rank9Current.rankNumber}-е место в отрасли «${rank9Current.industry}».`;
+    exp.className = 'mt-5 p-3 bg-green-50 text-green-800 text-sm rounded-lg border border-green-200';
+  } else {
+    stats.rank9Wrong = (stats.rank9Wrong || 0) + 1;
+    exp.innerHTML = `<strong>Ошибка.</strong> На ${rank9Current.rankNumber}-м месте — <b>${rank9Current.correct}</b>.`;
+    exp.className = 'mt-5 p-3 bg-red-50 text-red-800 text-sm rounded-lg border border-red-200';
+  }
+  saveStats(); exp.classList.remove('hidden');
+  document.getElementById('rank9-btn-next').classList.remove('hidden');
+}
+
+function askNeuroRank9() {
+  const theme = document.getElementById('rank9-theme').textContent;
+  const rank = document.getElementById('rank9-rank').textContent;
+  const msg = `Помоги с заданием 9 ЕГЭ по географии. Отрасль: «${theme}». Нужно определить ${rank}. Объясни, почему именно этот регион/страна.`;
+  const panel = document.getElementById('neuro-panel');
+  if (panel) panel.classList.remove('hidden');
+  const input = document.getElementById('neuro-input');
+  if (input) { input.value = msg; if (typeof sendNeuroMessage === 'function') sendNeuroMessage(); }
+}
 </script>
 </body>
 </html>
