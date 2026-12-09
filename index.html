@@ -294,6 +294,29 @@ body.show-manual-bar #screen-task4-play .bottom-20 { bottom: 136px !important; }
     <button onclick="goBack()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 rounded-xl mt-6 border-none cursor-pointer">← Назад</button>
   </div>
 </div>
+ <div id="screen-review" class="screen p-4">
+  <div class="max-w-md mx-auto w-full mt-10">
+    <h2 id="review-title" class="text-2xl font-bold text-gray-800 mb-6 text-center">📊 Ваш прогресс</h2>
+    <div class="bg-white rounded-2xl shadow-lg p-6 mb-6 flex justify-around text-center">
+      <div>
+        <div class="text-3xl font-bold text-green-600" id="review-correct-count">0</div>
+        <div class="text-sm text-gray-500 font-bold uppercase tracking-wide mt-1">Верно</div>
+      </div>
+      <div>
+        <div class="text-3xl font-bold text-red-600" id="review-wrong-count">0</div>
+        <div class="text-sm text-gray-500 font-bold uppercase tracking-wide mt-1">Ошибок</div>
+      </div>
+    </div>
+    
+    <button onclick="repeatReview('wrong')" class="w-full bg-red-50 hover:bg-red-100 text-red-700 font-bold py-4 rounded-xl border border-red-200 mb-3 shadow-sm transition flex items-center justify-center gap-2">
+      ❌ Повторить ошибки
+    </button>
+    <button onclick="repeatReview('correct')" class="w-full bg-green-50 hover:bg-green-100 text-green-700 font-bold py-4 rounded-xl border border-green-200 shadow-sm transition flex items-center justify-center gap-2">
+      ✅ Повторить верные
+    </button>
+    <button onclick="goBack()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 rounded-xl mt-6 border-none cursor-pointer">← Назад</button>
+  </div>
+</div>
   <div id="screen-geo-industry-map" class="screen">
   <div id="map-industries"></div>
   <div class="absolute top-4 left-4 z-[1000] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm">
@@ -469,7 +492,7 @@ body.show-manual-bar #screen-task4-play .bottom-20 { bottom: 136px !important; }
 
 <div id="manual-stat-bar">
   <span id="msb-counter" class="font-bold text-gray-700 text-sm">✅ 0 | ❌ 0</span>
-  <button onclick="showScreen('screen-task9-review')" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-xl shadow border-none cursor-pointer text-sm">📊 Повторить</button>
+  <button onclick="openReviewScreen()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl shadow border-none cursor-pointer text-sm transition">📊 Ошибки/Верные</button>
 </div>
   <div id="neuro-panel" class="hidden fixed bottom-24 right-6 z-[2500] w-[380px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-gray-200 flex-col overflow-hidden" style="max-height: 70vh;">
   <div class="bg-blue-600 text-white px-4 py-3 flex items-center justify-between">
@@ -685,9 +708,17 @@ function checkAnswers() {
     if (currentQuestion.correctWorks.includes(optText)) btn.classList.add('correct');
     else if (selectedOptions.has(optText)) btn.classList.add('wrong');
   });
-  const allCorrect = [...selectedOptions].every(opt => currentQuestion.correctWorks.includes(opt));
-  if (allCorrect) stats.litCorrect++; else stats.litWrong++;
-  saveStats();
+   const allCorrect = [...selectedOptions].every(opt => currentQuestion.correctWorks.includes(opt));
+  if (allCorrect) {
+    stats.litCorrect++; 
+    if(!reviewData.lit.correct.find(x => x.theme === currentQuestion.theme)) reviewData.lit.correct.push(currentQuestion);
+    reviewData.lit.wrong = reviewData.lit.wrong.filter(x => x.theme !== currentQuestion.theme);
+  } else {
+    stats.litWrong++; 
+    if(!reviewData.lit.wrong.find(x => x.theme === currentQuestion.theme)) reviewData.lit.wrong.push(currentQuestion);
+    reviewData.lit.correct = reviewData.lit.correct.filter(x => x.theme !== currentQuestion.theme);
+  }
+  saveStats(); updateBottomBar();
   document.getElementById('btn-check').classList.add('hidden');
   const argsContainer = document.getElementById('arguments-container');
   argsContainer.innerHTML = '';
@@ -848,13 +879,17 @@ function handleMapClick(name, marker, items) {
   if (mapIsAnswered || !mapCurrentQ) return;
   const isCorrect = (name === mapCurrentQ);
   marker.setIcon(getMapIcon(isCorrect ? 'green' : 'red'));
-  if (isCorrect) {
+   if (isCorrect) {
     mapCorrect++;
     stats.mapCorrect++;
+    if(!reviewData.map.correct.find(x => x.target === mapCurrentQ)) reviewData.map.correct.push({ target: mapCurrentQ });
+    reviewData.map.wrong = reviewData.map.wrong.filter(x => x.target !== mapCurrentQ);
     document.getElementById('map-question').innerHTML = `<span class="text-green-500">✅ Верно!</span>`;
   } else {
     mapWrong++;
     stats.mapWrong++;
+    if(!reviewData.map.wrong.find(x => x.target === mapCurrentQ)) reviewData.map.wrong.push({ target: mapCurrentQ });
+    reviewData.map.correct = reviewData.map.correct.filter(x => x.target !== mapCurrentQ);
     document.getElementById('map-question').innerHTML = `<span class="text-red-500">❌ Это ${name}</span>`;
     const trueCoords = items[mapCurrentQ];
     const trueMarker = mapMarkers.find(m => {
@@ -932,9 +967,21 @@ function checkTask12Answer(idx, btn) {
     if (t12CurrentOptions[i] === t12CurrentQ.def) b.classList.add('correct');
     else if (i === idx) b.classList.add('wrong');
   });
-  if (isCorrect) { stats.q12Correct++; expBox.innerHTML = '<strong>Верно!</strong> Это правильное определение.'; expBox.className = 'mt-5 p-3 bg-green-50 text-green-800 text-sm rounded-lg border border-green-200'; }
-  else { stats.q12Wrong++; expBox.innerHTML = '<strong>Ошибка.</strong> Правильное определение подсвечено зелёным. Запомни его!'; expBox.className = 'mt-5 p-3 bg-red-50 text-red-800 text-sm rounded-lg border border-red-200'; }
-  saveStats();
+   if (isCorrect) { 
+    stats.q12Correct++; 
+    if(!reviewData.q12.correct.find(x => x.term === t12CurrentQ.term)) reviewData.q12.correct.push(t12CurrentQ);
+    reviewData.q12.wrong = reviewData.q12.wrong.filter(x => x.term !== t12CurrentQ.term);
+    expBox.innerHTML = '<strong>Верно!</strong> Это правильное определение.'; 
+    expBox.className = 'mt-5 p-3 bg-green-50 text-green-800 text-sm rounded-lg border border-green-200'; 
+  }
+  else { 
+    stats.q12Wrong++; 
+    if(!reviewData.q12.wrong.find(x => x.term === t12CurrentQ.term)) reviewData.q12.wrong.push(t12CurrentQ);
+    reviewData.q12.correct = reviewData.q12.correct.filter(x => x.term !== t12CurrentQ.term);
+    expBox.innerHTML = '<strong>Ошибка.</strong> Правильное определение подсвечено зелёным. Запомни его!'; 
+    expBox.className = 'mt-5 p-3 bg-red-50 text-red-800 text-sm rounded-lg border border-red-200'; 
+  }
+  saveStats(); updateBottomBar();
   expBox.classList.remove('hidden');
   document.getElementById('t12-btn-next').classList.remove('hidden');
   t12QNum++;
@@ -2459,6 +2506,82 @@ function askNeuroRank9() {
     if (typeof sendNeuroMessage === 'function') sendNeuroMessage(); 
   }
 }
-  </script>
+ // ==========================================
+// ГЛОБАЛЬНАЯ СИСТЕМА ОШИБОК
+// ==========================================
+let currentSubject = null; // Текущий предмет (lit, map, q12, rus, rank9)
+let reviewData = {
+  lit: { correct: [], wrong: [] },
+  map: { correct: [], wrong: [] },
+  rank9: { correct: [], wrong: [] },
+  q12: { correct: [], wrong: [] },
+  rus: { correct: [], wrong: [] }
+};
+
+function updateBottomBar() {
+  if (!currentSubject) return;
+  const d = reviewData[currentSubject];
+  document.getElementById('msb-counter').textContent = `✅ ${d.correct.length} | ❌ ${d.wrong.length}`;
+}
+
+function openReviewScreen() {
+  if (!currentSubject) return;
+  const d = reviewData[currentSubject];
+  const titles = { lit: 'Литература', map: 'Карты (Задание 4)', rank9: 'Рейтинг (Задание 9)', q12: 'Термины (Задание 12)', rus: 'Русский язык' };
+  document.getElementById('review-title').textContent = `📊 ${titles[currentSubject]}`;
+  document.getElementById('review-correct-count').textContent = d.correct.length;
+  document.getElementById('review-wrong-count').textContent = d.wrong.length;
+  showScreen('screen-review');
+}
+
+function repeatReview(mode) {
+  const items = reviewData[currentSubject][mode];
+  if (items.length === 0) { alert('Тут пока пусто!'); return; }
+
+  if (currentSubject === 'lit') {
+    currentQuizPool = [...items].sort(() => Math.random() - 0.5);
+    qNumber = 1;
+    showScreen('screen-quiz-play');
+    nextQuestion();
+  } 
+  else if (currentSubject === 'q12') {
+    // Логика для 12 задания географии
+    t12RepeatPool = [...items].sort(() => Math.random() - 0.5);
+    showScreen('screen-task12-play');
+    nextTask12Q(); 
+  }
+  else if (currentSubject === 'rank9') {
+    // Логика для рейтинга 9 задания
+    rank9Queue = [...items].sort(() => Math.random() - 0.5);
+    showScreen('screen-task9-rank-play');
+    nextRank9();
+  }
+  else if (currentSubject === 'map') {
+    // Логика для карт
+    mapAvailable = items.map(x => x.target);
+    mapCorrect = 0; mapWrong = 0; mapIsAnswered = false;
+    document.getElementById('map-correct').textContent = '0';
+    document.getElementById('map-wrong').textContent = '0';
+    showScreen('screen-task4-play');
+    nextMapQ();
+  }
+  else if (currentSubject === 'rus') {
+    // Логика для русского (зависит от того как устроен твой код)
+    alert('Повтор для русского языка в разработке (карточки имеют свою специфику)');
+  }
+}
+  // Перехватываем запуск, чтобы включить нужный счетчик
+const _origStartQuiz = startQuiz;
+startQuiz = function(sec) { currentSubject = 'lit'; updateBottomBar(); _origStartQuiz(sec); };
+
+const _origStartMap = startMapTopic;
+startMapTopic = function(reg, top) { currentSubject = 'map'; updateBottomBar(); _origStartMap(reg, top); };
+
+const _origStart12 = startTask12Quiz;
+startTask12Quiz = function() { currentSubject = 'q12'; updateBottomBar(); _origStart12(); };
+
+const _origStartRus = startRusTask;
+startRusTask = function(task) { currentSubject = 'rus'; updateBottomBar(); _origStartRus(task); };
+</script>
 </body>
 </html>
